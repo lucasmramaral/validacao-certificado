@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validação de Certificados - SERPRO & SAGAS</title>
+    
+    <!-- TailwindCSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome via CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* Customizações adicionais */
+        * {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .header-gradient {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(5, 150, 105, 0.3);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .captcha-placeholder {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px 16px;
+            background-color: #f9fafb;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .captcha-placeholder:hover {
+            border-color: #d1d5db;
+            background-color: #f3f4f6;
+        }
+        
+        .captcha-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #d1d5db;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .captcha-checkbox.checked {
+            background-color: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+        
+        .card-valid {
+            border-left: 6px solid #10b981;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+        
+        .card-expired {
+            border-left: 6px solid #f59e0b;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+        }
+        
+        .card-revoked {
+            border-left: 6px solid #ef4444;
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        }
+        
+        .card-notfound {
+            border-left: 6px solid #9ca3af;
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+        }
+        
+        .icon-valid {
+            color: #10b981;
+            font-size: 2rem;
+        }
+        
+        .icon-expired {
+            color: #f59e0b;
+            font-size: 2rem;
+        }
+        
+        .icon-revoked {
+            color: #ef4444;
+            font-size: 2rem;
+        }
+        
+        .icon-notfound {
+            color: #9ca3af;
+            font-size: 2rem;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge-valid {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-expired {
+            background-color: #fed7aa;
+            color: #92400e;
+        }
+        
+        .badge-revoked {
+            background-color: #fecaca;
+            color: #7f1d1d;
+        }
+        
+        .badge-notfound {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        
+        .info-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+        
+        .info-item {
+            padding: 12px;
+            background-color: rgba(255, 255, 255, 0.6);
+            border-radius: 6px;
+            border-left: 3px solid #d1d5db;
+        }
+        
+        .info-item label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .info-item span {
+            font-size: 1rem;
+            color: #1f2937;
+            word-break: break-word;
+        }
+        
+        .search-container {
+            position: relative;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #059669;
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .logo-placeholder {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            min-width: 100px;
+            font-weight: 600;
+            color: white;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="header-gradient text-white py-8 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-3 gap-4 items-center mb-8">
+                <!-- Logo SERPRO -->
+                <div class="flex justify-start">
+                    <div class="logo-placeholder">
+                        <i class="fas fa-certificate mr-2"></i> SERPRO
+                    </div>
+                </div>
+                
+                <!-- Título Central -->
+                <div class="text-center">
+                    <h1 class="text-2xl md:text-3xl font-bold">Validação de Certificados</h1>
+                    <p class="text-blue-100 mt-2 text-sm md:text-base">Certificados de Participação em Treinamentos</p>
+                </div>
+                
+                <!-- Logo SAGAS -->
+                <div class="flex justify-end">
+                    <div class="logo-placeholder">
+                        <i class="fas fa-graduation-cap mr-2"></i> SAGAS
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="container mx-auto px-4 py-12 max-w-3xl">
+        
+        <!-- SEARCH SECTION -->
+        <section class="bg-white rounded-lg shadow-xl p-8 mb-8">
+            <div class="mb-8">
+                <label class="block text-sm font-semibold text-gray-700 mb-3">
+                    <i class="fas fa-search mr-2 text-blue-600"></i>Digite o código do certificado
+                </label>
+                <div class="search-container">
+                    <input 
+                        type="text" 
+                        id="certificateCode" 
+                        class="search-input" 
+                        placeholder="Ex: CERT-VALIDO-01"
+                        autocomplete="off"
+                    >
+                </div>
+                <small class="text-gray-500 mt-2 block">
+                    <i class="fas fa-info-circle mr-1"></i>Você pode usar um QR Code ou digitar manualmente
+                </small>
+            </div>
+
+            <!-- CAPTCHA PLACEHOLDER -->
+            <div class="mb-6">
+                <div class="captcha-placeholder" id="captchaBox">
+                    <div class="captcha-checkbox" id="captchaCheckbox">
+                        <i class="fas fa-check text-white hidden" id="captchaCheck"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Não sou um robô</p>
+                        <p class="text-xs text-gray-600">reCAPTCHA</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VALIDATE BUTTON -->
+            <button 
+                id="validateBtn" 
+                class="btn-primary w-full py-3 px-6 text-white font-bold rounded-lg text-lg uppercase tracking-wide"
+                disabled
+            >
+                <i class="fas fa-check-circle mr-2"></i>Validar Certificado
+            </button>
+
+            <!-- HELP TEXT -->
+            <div class="mt-6 p-4 bg-blue-50 border-l-4 border-blue-500 rounded">
+                <p class="text-sm text-blue-900">
+                    <strong>Códigos de Teste:</strong>
+                    <code class="bg-blue-100 px-2 py-1 rounded text-xs">CERT-VALIDO-01</code>,
+                    <code class="bg-blue-100 px-2 py-1 rounded text-xs">CERT-EXPIRADO-02</code>,
+                    <code class="bg-blue-100 px-2 py-1 rounded text-xs">CERT-REVOGADO-03</code>
+                    ou qualquer outro código para "Não Encontrado".
+                </p>
+            </div>
+        </section>
+
+        <!-- RESULTS SECTION -->
+        <section id="resultsContainer"></section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-800 text-gray-300 py-6 mt-12 text-center">
+        <p class="text-sm">
+            <i class="fas fa-lock mr-2"></i>Seus dados estão protegidos com criptografia HTTPS | 
+            LGPD Compliant
+        </p>
+    </footer>
+
+    <script>
+        // ==========================================
+        // SIMULAÇÃO DE BANCO DE DADOS (JSON)
+        // ==========================================
+        const certificatesDatabase = {
+            'CERT-VALIDO-01': {
+                status: 'VÁLIDO',
+                participantName: 'Maria da Silva Santos',
+                type: 'Aluno',
+                actionName: 'Curso Avançado de Python e IA',
+                issueDate: '15/11/2024',
+                duration: '40 horas',
+                validity: '15/11/2027',
+                color: 'valid'
+            },
+            'CERT-EXPIRADO-02': {
+                status: 'EXPIRADO',
+                participantName: 'João Paulo Oliveira',
+                type: 'Aluno',
+                actionName: 'Fundamentos de JavaScript',
+                issueDate: '10/08/2021',
+                duration: '20 horas',
+                validity: '10/08/2023',
+                color: 'expired'
+            },
+            'CERT-REVOGADO-03': {
+                status: 'REVOGADO',
+                participantName: 'Ana Paula Costa',
+                type: 'Instrutor',
+                actionName: 'Workshop de Facilitação de Treinamentos',
+                issueDate: '22/03/2024',
+                revokeDate: '30/09/2024',
+                color: 'revoked'
+            }
+        };
+
+        // ==========================================
+        // FUNÇÃO: Mascarar nome (LGPD)
+        // ==========================================
+        function maskName(fullName) {
+            const parts = fullName.trim().split(' ');
+            if (parts.length === 0) return fullName;
+            
+            const firstName = parts[0];
+            const lastName = parts[parts.length - 1];
+            
+            const maskPart = (str) => {
+                if (str.length <= 2) return str;
+                const visible = Math.ceil(str.length / 3);
+                return str.substring(0, visible) + '*'.repeat(str.length - visible);
+            };
+            
+            const masked = maskPart(firstName);
+            const lastMasked = maskPart(lastName);
+            
+            return `${masked} ${parts.slice(1, -1).join(' ')} ${lastMasked}`.trim();
+        }
+
+        // ==========================================
+        // FUNÇÃO: Buscar certificado no "banco de dados"
+        // ==========================================
+        function searchCertificate(code) {
+            return certificatesDatabase[code] || null;
+        }
+
+        // ==========================================
+        // FUNÇÃO: Renderizar card de resultado
+        // ==========================================
+        function renderResultCard(certificate, searchedCode) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.innerHTML = '';
+
+            if (!certificate) {
+                // ESTADO 4: NÃO ENCONTRADO
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-lg shadow-xl p-8 card-notfound fade-in';
+                card.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-triangle icon-notfound"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex items-center gap-3 mb-4">
+                                <h2 class="text-2xl font-bold text-gray-800">Código não encontrado</h2>
+                                <span class="badge badge-notfound">Inválido</span>
+                            </div>
+                            <p class="text-gray-600 text-lg">
+                                Desculpe, o código <strong>"${searchedCode}"</strong> não foi localizado em nossa base de dados.
+                            </p>
+                            <p class="text-gray-500 mt-4 text-sm">
+                                <i class="fas fa-info-circle mr-2"></i>
+                                Verifique se digitou o código corretamente e tente novamente. 
+                                Se o problema persistir, entre em contato com o administrador.
+                            </p>
+                        </div>
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+                return;
+            }
+
+            const maskedName = maskName(certificate.participantName);
+
+            if (certificate.status === 'VÁLIDO') {
+                // ESTADO 1: VÁLIDO
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-lg shadow-xl p-8 card-valid fade-in';
+                card.innerHTML = `
+                    <div class="flex items-start gap-4 mb-6">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-check-circle icon-valid"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <h2 class="text-2xl font-bold text-gray-800">Certificado Válido</h2>
+                                <span class="badge badge-valid">✓ Válido</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row">
+                        <div class="info-item">
+                            <label><i class="fas fa-user mr-1"></i>Participante</label>
+                            <span>${maskedName}</span>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-id-card mr-1"></i>Tipo</label>
+                            <span>${certificate.type}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item col-span-full md:col-span-2">
+                            <label><i class="fas fa-graduation-cap mr-1"></i>Ação Educacional</label>
+                            <span>${certificate.actionName}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item">
+                            <label><i class="fas fa-calendar mr-1"></i>Data de Emissão</label>
+                            <span>${certificate.issueDate}</span>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-clock mr-1"></i>Carga Horária</label>
+                            <span>${certificate.duration}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item">
+                            <label><i class="fas fa-calendar-check mr-1"></i>Validade</label>
+                            <span>${certificate.validity}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-green-50 border-l-4 border-green-500 rounded">
+                        <p class="text-sm text-green-900">
+                            <i class="fas fa-check-circle mr-2"></i>
+                            <strong>Certificado verificado com sucesso!</strong> 
+                            Este certificado está válido e todos os dados conferem.
+                        </p>
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+
+            } else if (certificate.status === 'EXPIRADO') {
+                // ESTADO 2: EXPIRADO
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-lg shadow-xl p-8 card-expired fade-in';
+                card.innerHTML = `
+                    <div class="flex items-start gap-4 mb-6">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-circle icon-expired"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <h2 class="text-2xl font-bold text-gray-800">Certificado Expirado</h2>
+                                <span class="badge badge-expired">⚠ Expirado</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded mb-6">
+                        <p class="text-sm text-yellow-900">
+                            <i class="fas fa-hourglass-end mr-2"></i>
+                            <strong>Atenção:</strong> Este certificado expirou em <strong>${certificate.validity}</strong>. 
+                            Não é mais válido para fins oficiais.
+                        </p>
+                    </div>
+                    
+                    <div class="info-row">
+                        <div class="info-item">
+                            <label><i class="fas fa-user mr-1"></i>Participante</label>
+                            <span>${maskedName}</span>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-id-card mr-1"></i>Tipo</label>
+                            <span>${certificate.type}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item col-span-full md:col-span-2">
+                            <label><i class="fas fa-graduation-cap mr-1"></i>Ação Educacional</label>
+                            <span>${certificate.actionName}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item">
+                            <label><i class="fas fa-calendar mr-1"></i>Data de Emissão</label>
+                            <span>${certificate.issueDate}</span>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-clock mr-1"></i>Carga Horária</label>
+                            <span>${certificate.duration}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item">
+                            <label><i class="fas fa-times-circle text-yellow-600 mr-1"></i>Expirado em</label>
+                            <span class="font-semibold">${certificate.validity}</span>
+                        </div>
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+
+            } else if (certificate.status === 'REVOGADO') {
+                // ESTADO 3: REVOGADO
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-lg shadow-xl p-8 card-revoked fade-in';
+                card.innerHTML = `
+                    <div class="flex items-start gap-4 mb-6">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-ban icon-revoked"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <h2 class="text-2xl font-bold text-gray-800">Certificado Revogado</h2>
+                                <span class="badge badge-revoked">✗ Revogado</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 p-4 bg-red-50 border-l-4 border-red-500 rounded mb-6">
+                        <p class="text-sm text-red-900">
+                            <i class="fas fa-exclamation-circle mr-2"></i>
+                            <strong>Certificado Revogado:</strong> Este certificado foi revogado em <strong>${certificate.revokeDate}</strong>. Não é mais válido.
+                        </p>
+                    </div>
+                    
+                    <div class="info-row">
+                        <div class="info-item">
+                            <label><i class="fas fa-user mr-1"></i>Participante</label>
+                            <span>${maskedName}</span>
+                        </div>
+                        <div class="info-item">
+                            <label><i class="fas fa-id-card mr-1"></i>Tipo</label>
+                            <span>${certificate.type}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item col-span-full md:col-span-2">
+                            <label><i class="fas fa-graduation-cap mr-1"></i>Ação Educacional</label>
+                            <span>${certificate.actionName}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row mt-4">
+                        <div class="info-item">
+                            <label><i class="fas fa-calendar mr-1"></i>Data de Emissão</label>
+                            <span>${certificate.issueDate}</span>
+                        </div>
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+            }
+        }
+
+        // ==========================================
+        // EVENT LISTENERS
+        // ==========================================
+
+        // CAPTCHA simulado
+        document.getElementById('captchaBox').addEventListener('click', function() {
+            const checkbox = document.getElementById('captchaCheckbox');
+            const checkIcon = document.getElementById('captchaCheck');
+            const btn = document.getElementById('validateBtn');
+            
+            checkbox.classList.toggle('checked');
+            checkIcon.classList.toggle('hidden');
+            btn.disabled = !btn.disabled;
+        });
+
+        // Enter key para validar
+        document.getElementById('certificateCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !document.getElementById('validateBtn').disabled) {
+                validateCertificate();
+            }
+        });
+
+        // Botão Validar
+        document.getElementById('validateBtn').addEventListener('click', validateCertificate);
+
+        // ==========================================
+        // FUNÇÃO: Validar Certificado
+        // ==========================================
+        function validateCertificate() {
+            const code = document.getElementById('certificateCode').value.trim().toUpperCase();
+            
+            if (!code) {
+                alert('Por favor, digite um código de certificado.');
+                return;
+            }
+            
+            const certificate = searchCertificate(code);
+            renderResultCard(certificate, code);
+            
+            // Scroll para resultados
+            setTimeout(() => {
+                document.getElementById('resultsContainer').scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+
+        // ==========================================
+        // VERIFICAR URL PARAMETERS (QR Code)
+        // ==========================================
+        window.addEventListener('load', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const codeFromUrl = urlParams.get('code');
+            
+            if (codeFromUrl) {
+                document.getElementById('certificateCode').value = codeFromUrl.toUpperCase();
+                
+                // Ativar captcha e validar automaticamente
+                const checkbox = document.getElementById('captchaCheckbox');
+                const checkIcon = document.getElementById('captchaCheck');
+                const btn = document.getElementById('validateBtn');
+                
+                checkbox.classList.add('checked');
+                checkIcon.classList.remove('hidden');
+                btn.disabled = false;
+                
+                // Validar automaticamente
+                setTimeout(validateCertificate, 300);
+            }
+        });
+    </script>
+</body>
+</html>
