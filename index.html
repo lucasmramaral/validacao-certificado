@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Validação de Certificados - SERPRO & SAGAS</title>
+    <title>Validação de Certificados - SAGAS</title>
     
     <!-- TailwindCSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -222,6 +222,21 @@
             color: white;
             font-size: 0.875rem;
         }
+
+        .modal-fade {
+            animation: modalFade 0.3s ease-out;
+        }
+
+        @keyframes modalFade {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
     </style>
 </head>
 <body>
@@ -229,7 +244,7 @@
     <header class="header-gradient text-white py-8 shadow-lg">
         <div class="container mx-auto px-4">
             <div class="grid grid-cols-3 gap-4 items-center mb-8">
-                <!-- Logo SERPRO -->
+                <!-- Logo SAGAS -->
                 <div class="flex justify-start">
                     <div class="logo-placeholder">
                         <i class="fas fa-certificate mr-2"></i> SERPRO
@@ -322,6 +337,35 @@
         </p>
     </footer>
 
+    <!-- MODAL - Conteúdo Programático -->
+    <div id="programModalOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center">
+        <div id="programModal" class="bg-white rounded-lg shadow-2xl max-w-2xl w-full mx-4 max-h-[80vh] flex flex-col">
+            <!-- Cabeçalho do modal -->
+            <div class="px-6 py-4 border-b border-gray-200 flex items-start justify-between">
+                <div>
+                    <h3 id="programModalTitle" class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-list-check text-blue-600"></i>
+                        Conteúdo Programático do Curso
+                    </h3>
+                    <p id="programModalSubtitle" class="text-sm text-gray-600 mt-1"></p>
+                </div>
+                <button id="programModalClose" type="button" class="text-gray-400 hover:text-gray-600 focus:outline-none">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <!-- Corpo do modal -->
+            <div class="px-6 py-4 overflow-y-auto text-sm text-gray-700">
+                <pre id="programModalContent" class="whitespace-pre-wrap font-sans text-gray-700 leading-relaxed"></pre>
+            </div>
+            <!-- Rodapé do modal -->
+            <div class="px-6 py-3 border-t border-gray-200 flex justify-end">
+                <button id="programModalCloseFooter" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-200 text-gray-800 hover:bg-gray-300">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ==========================================
         // SIMULAÇÃO DE BANCO DE DADOS (JSON)
@@ -335,7 +379,8 @@
                 issueDate: '15/11/2024',
                 duration: '40 horas',
                 validity: '15/11/2027',
-                color: 'valid'
+                color: 'valid',
+                conteudoProgramatico: 'Módulo 1 - Fundamentos de Python:\n- Sintaxe básica, tipos de dados e estruturas de controle.\n- Organização de projetos, módulos e pacotes.\n\nMódulo 2 - Manipulação de Dados:\n- Leitura e escrita de arquivos.\n- Integração com APIs REST e consumo de dados em JSON.\n\nMódulo 3 - Introdução à Inteligência Artificial:\n- Conceitos de Machine Learning e principais algoritmos supervisionados.\n- Preparação de dados, treino, validação e avaliação de modelos.\n\nMódulo 4 - Aplicações Práticas:\n- Automação de rotinas corporativas com Python.\n- Integração com ferramentas analíticas e dashboards.\n\nMódulo 5 - Boas Práticas e LGPD:\n- Boas práticas de desenvolvimento seguro.\n- Tratamento responsável de dados pessoais em soluções analíticas.'
             },
             'CERT-EXPIRADO-02': {
                 status: 'EXPIRADO',
@@ -345,7 +390,8 @@
                 issueDate: '10/08/2021',
                 duration: '20 horas',
                 validity: '10/08/2023',
-                color: 'expired'
+                color: 'expired',
+                conteudoProgramatico: 'Módulo 1 - HTML e Estruturação de Conteúdo:\n- Elementos semânticos, acessibilidade básica e estrutura de páginas.\n\nMódulo 2 - CSS e Estilização:\n- Layout responsivo, flexbox e introdução a frameworks utilitários.\n\nMódulo 3 - JavaScript Essencial:\n- Manipulação do DOM, eventos, funções e escopo.\n\nMódulo 4 - Boas Práticas Front-End:\n- Organização de código, versionamento e patterns para interfaces corporativas.'
             },
             'CERT-REVOGADO-03': {
                 status: 'REVOGADO',
@@ -354,6 +400,7 @@
                 actionName: 'Workshop de Facilitação de Treinamentos',
                 issueDate: '22/03/2024',
                 revokeDate: '30/09/2024',
+                revokeReason: 'Solicitação do titular',
                 color: 'revoked'
             }
         };
@@ -478,6 +525,20 @@
                         </div>
                     </div>
                     
+                    ${
+                        certificate.type === 'Aluno' && certificate.conteudoProgramatico
+                            ? `<div class="mt-4">
+                                <button 
+                                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-100 text-blue-700 hover:bg-blue-200 transition"
+                                    onclick="openProgramModal('${searchedCode}')"
+                                >
+                                    <i class="fas fa-list-ul"></i>
+                                    Ver conteúdo programático
+                                </button>
+                            </div>`
+                            : ''
+                    }
+                    
                     <div class="mt-6 p-4 bg-green-50 border-l-4 border-green-500 rounded">
                         <p class="text-sm text-green-900">
                             <i class="fas fa-check-circle mr-2"></i>
@@ -548,6 +609,20 @@
                             <span class="font-semibold">${certificate.validity}</span>
                         </div>
                     </div>
+                    
+                    ${
+                        certificate.type === 'Aluno' && certificate.conteudoProgramatico
+                            ? `<div class="mt-4">
+                                <button 
+                                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-amber-100 text-amber-700 hover:bg-amber-200 transition"
+                                    onclick="openProgramModal('${searchedCode}')"
+                                >
+                                    <i class="fas fa-list-ul"></i>
+                                    Ver conteúdo programático
+                                </button>
+                            </div>`
+                            : ''
+                    }
                 `;
                 resultsContainer.appendChild(card);
 
@@ -571,7 +646,8 @@
                     <div class="mt-4 p-4 bg-red-50 border-l-4 border-red-500 rounded mb-6">
                         <p class="text-sm text-red-900">
                             <i class="fas fa-exclamation-circle mr-2"></i>
-                            <strong>Certificado Revogado:</strong> Este certificado foi revogado em <strong>${certificate.revokeDate}</strong>. Não é mais válido.
+                            <strong>Certificado Revogado:</strong> Este certificado foi revogado em <strong>${certificate.revokeDate}</strong> 
+                            pelo motivo: <strong>${certificate.revokeReason}</strong>. Não é mais válido.
                         </p>
                     </div>
                     
@@ -603,6 +679,48 @@
                 resultsContainer.appendChild(card);
             }
         }
+
+        // ==========================================
+        // MODAL - Conteúdo Programático
+        // ==========================================
+        const programModalOverlay = document.getElementById('programModalOverlay');
+        const programModalClose = document.getElementById('programModalClose');
+        const programModalCloseFooter = document.getElementById('programModalCloseFooter');
+        const programModalContent = document.getElementById('programModalContent');
+        const programModalSubtitle = document.getElementById('programModalSubtitle');
+
+        function openProgramModal(certCode) {
+            const cert = certificatesDatabase[certCode];
+            if (!cert || !cert.conteudoProgramatico) return;
+
+            const maskedName = maskName(cert.participantName);
+            programModalSubtitle.textContent = `${cert.actionName} • Participante: ${maskedName}`;
+            programModalContent.textContent = cert.conteudoProgramatico;
+
+            programModalOverlay.classList.remove('hidden');
+            programModalOverlay.classList.add('flex');
+            programModalClose.focus();
+        }
+
+        function closeProgramModal() {
+            programModalOverlay.classList.add('hidden');
+            programModalOverlay.classList.remove('flex');
+        }
+
+        programModalClose.addEventListener('click', closeProgramModal);
+        programModalCloseFooter.addEventListener('click', closeProgramModal);
+
+        programModalOverlay.addEventListener('click', (event) => {
+            if (event.target === programModalOverlay) {
+                closeProgramModal();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !programModalOverlay.classList.contains('hidden')) {
+                closeProgramModal();
+            }
+        });
 
         // ==========================================
         // EVENT LISTENERS
